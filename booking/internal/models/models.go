@@ -81,3 +81,9 @@ type Claims struct {
 	Role   Role      `json:"role"`
 	jwt.RegisteredClaims
 }
+
+type RoomRequest struct {
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	Capacity    *int    `json:"capacity"`
+}
