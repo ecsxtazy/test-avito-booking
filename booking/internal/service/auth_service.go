@@ -1,12 +1,14 @@
 package service
 
 import (
+	"context"
+	"errors"
+	"time"
+
 	"booking/internal/config"
-	"booking/internal/errors"
+	appErrors "booking/internal/errorsMsg"
 	"booking/internal/models"
 	"booking/internal/repository"
-	"context"
-	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -14,90 +16,122 @@ import (
 )
 
 type AuthService interface {
-	Register(ctx context.Context, request models.RegisterRequest) (*models.User, error)
-	Login(ctx context.Context, request models.LoginRequest) (string, error)
-	DummyLogin(request models.DummyLoginRequest) string
-	GenerateToken(userID uuid.UUID) (string, error)
+	Register(ctx context.Context, req models.RegisterRequest) (*models.User, error)
+	Login(ctx context.Context, req models.LoginRequest) (string, error)
+	DummyLogin(role string) (string, error)
+	GenerateToken(userID uuid.UUID, role models.Role) (string, error)
 	ValidateToken(tokenString string) (*models.Claims, error)
 }
 
 type authService struct {
-	repo repository.UserRepository
+	userRepo  repository.UserRepository
+	jwtSecret []byte
 }
 
-func NewAuthService(repo repository.UserRepository) *authService {
+func NewAuthService(userRepo repository.UserRepository, jwtSecret string) AuthService {
 	return &authService{
-		repo: repo,
+		userRepo:  userRepo,
+		jwtSecret: []byte(jwtSecret),
 	}
 }
 
-func (s *authService) Register(ctx context.Context, request models.RegisterRequest) (*models.User, error) {
-	hashPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, errors.ErrInternalError
-	}
-	now := time.Now()
-	existing, err := s.repo.GetByEmail(ctx, request.Email)
+func (s *authService) Register(ctx context.Context, req models.RegisterRequest) (*models.User, error) {
+	existing, _ := s.userRepo.GetByEmail(ctx, req.Email)
 	if existing != nil {
-		return nil, errors.ErrInvalidRequest
+		return nil, appErrors.NewInvalidRequest("email already exists")
 	}
-	user := models.User{
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, appErrors.NewInternalError(err)
+	}
+
+	now := time.Now()
+	user := &models.User{
 		Id:           uuid.New(),
-		Email:        request.Email,
-		HashPassword: string(hashPassword),
-		Role:         models.Role(request.Role),
+		Email:        req.Email,
+		HashPassword: string(hashedPassword),
+		Role:         models.Role(req.Role),
 		CreatedAt:    &now,
 	}
-	if err = s.repo.Create(ctx, &user); err != nil {
-		return nil, errors.ErrInternalError
+
+	if err := s.userRepo.Create(ctx, user); err != nil {
+		if errors.Is(err, appErrors.ErrUserAlreadyExists) {
+			return nil, appErrors.NewInvalidRequest("email already exists")
+		}
+		return nil, appErrors.NewInternalError(err)
 	}
-	return &user, nil
+
+	return user, nil
 }
 
-func (s *authService) Login(ctx context.Context, request models.LoginRequest) (string, error) {
-	user, err := s.repo.GetByEmail(ctx, request.Email)
+func (s *authService) Login(ctx context.Context, req models.LoginRequest) (string, error) {
+	user, err := s.userRepo.GetByEmail(ctx, req.Email)
 	if err != nil {
-		return "", err
+		return "", appErrors.NewInternalError(err)
 	}
-	if err := bcrypt.CompareHashAndPassword([]byte(user.HashPassword), []byte(request.Password)); err != nil {
-		return "", errors.ErrInvalidRequest
+
+	if user == nil {
+		return "", appErrors.NewUnauthorized("invalid email or password")
 	}
-	return s.Generate(user.Id)
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.HashPassword), []byte(req.Password)); err != nil {
+		return "", appErrors.NewUnauthorized("invalid email or password")
+	}
+
+	return s.GenerateToken(user.Id, user.Role)
 }
 
-func (s *authService) Generate(userID uuid.UUID) (string, error) {
-	claims := models.Claims{
+func (s *authService) DummyLogin(role string) (string, error) {
+	var userID uuid.UUID
+	var userRole models.Role
+
+	switch role {
+	case "admin":
+		userID = uuid.Must(uuid.Parse(config.DUMMY_UUID_ADMIN))
+		userRole = models.RoleAdmin
+	case "user":
+		userID = uuid.Must(uuid.Parse(config.DUMMY_UUID_USER))
+		userRole = models.RoleUser
+	default:
+		return "", appErrors.NewInvalidRequest("role must be admin or user")
+	}
+
+	return s.GenerateToken(userID, userRole)
+}
+
+func (s *authService) GenerateToken(userID uuid.UUID, role models.Role) (string, error) {
+	claims := &models.Claims{
 		UserID: userID,
+		Role:   role,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
 	}
+
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	signedToken, err := token.SignedString([]byte(config.JWT_SECRET))
+	signedToken, err := token.SignedString(s.jwtSecret)
 	if err != nil {
-		return "", errors.ErrInternalError
+		return "", appErrors.NewInternalError(err)
 	}
 	return signedToken, nil
-}
-
-func (s *authService) DummyLogin(request models.DummyLoginRequest) string {
-	if request.Role == "Admin" {
-		return config.DUMMY_JWT_ADMIN
-	} else {
-		return config.DUMMY_JWT_USER
-	}
 }
 
 func (s *authService) ValidateToken(tokenString string) (*models.Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &models.Claims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, errors.ErrUnauthorized
+			return nil, appErrors.NewUnauthorized("invalid signing method")
 		}
-		return []byte(config.JWT_SECRET), nil
+		return s.jwtSecret, nil
 	})
+
 	if err != nil {
-		return nil, err
+		return nil, appErrors.NewUnauthorized("invalid token")
 	}
 	claims, ok := token.Claims.(*models.Claims)
 	if !ok || !token.Valid {
-		return nil, errors.ErrUnauthorized
+		return nil, appErrors.NewUnauthorized("invalid token")
 	}
+
 	return claims, nil
 }

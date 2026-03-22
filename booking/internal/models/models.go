@@ -22,11 +22,11 @@ const (
 )
 
 type User struct {
-	Id           uuid.UUID  `json:"id"`
-	Email        string     `json:"email"`
-	HashPassword string     `json:"-"`
-	Role         Role       `json:"role"`
-	CreatedAt    *time.Time `json:"createdAt"`
+	Id           uuid.UUID
+	Email        string
+	HashPassword string
+	Role         Role
+	CreatedAt    *time.Time
 }
 
 type Room struct {
@@ -68,8 +68,8 @@ type RegisterRequest struct {
 }
 
 type LoginRequest struct {
-	Email    string
-	Password string
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,password"`
 }
 
 type DummyLoginRequest struct {
