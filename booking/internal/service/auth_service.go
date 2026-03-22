@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"booking/internal/config"
 	appErrors "booking/internal/errorsMsg"
 	"booking/internal/models"
 	"booking/internal/repository"
@@ -87,10 +86,10 @@ func (s *authService) DummyLogin(role string) (string, error) {
 
 	switch role {
 	case "admin":
-		userID = uuid.Must(uuid.Parse(config.DUMMY_UUID_ADMIN))
+		userID = uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001"))
 		userRole = models.RoleAdmin
 	case "user":
-		userID = uuid.Must(uuid.Parse(config.DUMMY_UUID_USER))
+		userID = uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000002"))
 		userRole = models.RoleUser
 	default:
 		return "", appErrors.NewInvalidRequest("role must be admin or user")

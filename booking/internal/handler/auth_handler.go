@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	appErrors "booking/internal/errorsMsg"
@@ -74,6 +75,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	}
 
 	user, err := h.authService.Register(c.Request.Context(), req)
+	log.Printf("Register error: %v", err)
 	if err != nil {
 		h.handleError(c, err)
 		return
