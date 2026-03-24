@@ -1,11 +1,9 @@
 package handler
 
 import (
-	"errors"
 	"log"
 	"net/http"
 
-	appErrors "booking/internal/errorsMsg"
 	"booking/internal/models"
 	"booking/internal/service"
 
@@ -34,7 +32,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	token, err := h.authService.Login(c.Request.Context(), req)
 	if err != nil {
-		h.handleError(c, err)
+		handleError(c, err)
 		return
 	}
 
@@ -55,7 +53,7 @@ func (h *AuthHandler) DummyLogin(c *gin.Context) {
 
 	token, err := h.authService.DummyLogin(req.Role)
 	if err != nil {
-		h.handleError(c, err)
+		handleError(c, err)
 		return
 	}
 
@@ -77,33 +75,9 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	user, err := h.authService.Register(c.Request.Context(), req)
 	log.Printf("Register error: %v", err)
 	if err != nil {
-		h.handleError(c, err)
+		handleError(c, err)
 		return
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"user": user})
-}
-
-func (h *AuthHandler) handleError(c *gin.Context, err error) {
-	var apiErr *appErrors.APIError
-	if errors.As(err, &apiErr) {
-		switch apiErr.Code {
-		case "INVALID_REQUEST":
-			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": apiErr.Code, "message": apiErr.Message}})
-		case "UNAUTHORIZED":
-			c.JSON(http.StatusUnauthorized, gin.H{"error": gin.H{"code": apiErr.Code, "message": apiErr.Message}})
-		case "FORBIDDEN":
-			c.JSON(http.StatusForbidden, gin.H{"error": gin.H{"code": apiErr.Code, "message": apiErr.Message}})
-		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "internal server error"}})
-		}
-		return
-	}
-
-	c.JSON(http.StatusInternalServerError, gin.H{
-		"error": gin.H{
-			"code":    "INTERNAL_ERROR",
-			"message": "internal server error",
-		},
-	})
 }
