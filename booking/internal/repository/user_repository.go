@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	errorsmsg "booking/internal/errorsMsg"
+	"booking/internal/appErrors"
 	"booking/internal/models"
 
 	"github.com/google/uuid"
@@ -33,7 +33,7 @@ func (r *userRepository) Create(ctx context.Context, user *models.User) error {
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return errorsmsg.ErrUserAlreadyExists
+			return appErrors.ErrUserAlreadyExists
 		}
 		return err
 	}

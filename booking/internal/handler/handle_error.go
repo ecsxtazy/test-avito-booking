@@ -1,7 +1,7 @@
 package handler
 
 import (
-	appErrors "booking/internal/errorsMsg"
+	"booking/internal/appErrors"
 	"errors"
 	"net/http"
 

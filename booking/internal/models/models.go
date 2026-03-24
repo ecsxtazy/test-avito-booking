@@ -87,3 +87,11 @@ type RoomRequest struct {
 	Description *string `json:"description"`
 	Capacity    *int    `json:"capacity"`
 }
+
+type ScheduleRequest struct {
+	Id         uuid.UUID `json:"id"`
+	RoomId     uuid.UUID `json:"roomId"`
+	DaysOfWeek []int     `json:"daysOfWeek"`
+	StartTime  time.Time `json:"startTime"`
+	EndTime    time.Time `json:"endTime"`
+}

@@ -1,15 +1,14 @@
 package handler
 
 import (
+	"booking/internal/appErrors"
+	"booking/internal/models"
 	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	appErrors "booking/internal/errorsMsg"
-	"booking/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"

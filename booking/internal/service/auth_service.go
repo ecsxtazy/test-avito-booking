@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	appErrors "booking/internal/errorsMsg"
+	"booking/internal/appErrors"
 	"booking/internal/models"
 	"booking/internal/repository"
 

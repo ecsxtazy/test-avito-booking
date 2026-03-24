@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	appErrors "booking/internal/errorsMsg"
+	"booking/internal/appErrors"
 	"booking/internal/models"
 
 	"github.com/google/uuid"

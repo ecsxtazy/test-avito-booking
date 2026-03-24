@@ -1,7 +1,7 @@
 package service
 
 import (
-	appErrors "booking/internal/errorsMsg"
+	"booking/internal/appErrors"
 	"booking/internal/models"
 	"booking/internal/repository"
 	"context"
@@ -20,7 +20,7 @@ type roomService struct {
 	roomRepo repository.RoomRepository
 }
 
-func NewRoomService(repo repository.RoomRepository) *roomService {
+func NewRoomService(repo repository.RoomRepository) RoomService {
 	return &roomService{
 		roomRepo: repo,
 	}

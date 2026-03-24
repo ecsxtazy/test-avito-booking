@@ -1,15 +1,18 @@
-package errorsmsg
+package appErrors
 
 import "errors"
 
 var (
-	ErrUserNotFound       = errors.New("user not found")
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrUserAlreadyExists  = errors.New("user already exists")
-	ErrRoomAlreadyExists  = errors.New("room already exists")
-	ErrInvalidRequest     = errors.New("invalid request")
-	ErrUnauthorized       = errors.New("unauthorized")
-	ErrInternalError      = errors.New("internal error")
+	ErrUserNotFound          = errors.New("user not found")
+	ErrInvalidCredentials    = errors.New("invalid credentials")
+	ErrUserAlreadyExists     = errors.New("user already exists")
+	ErrRoomAlreadyExists     = errors.New("room already exists")
+	ErrInvalidRequest        = errors.New("invalid request")
+	ErrUnauthorized          = errors.New("unauthorized")
+	ErrInternalError         = errors.New("internal error")
+	ErrSlotAlreadyExists     = errors.New("slot already exist")
+	ErrScheduleAlreadyExists = errors.New("schedule already exists")
+	ErrRoomNotFound          = errors.New("room not found")
 )
 
 type APIError struct {
