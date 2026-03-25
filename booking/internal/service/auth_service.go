@@ -17,7 +17,7 @@ import (
 type AuthService interface {
 	Register(ctx context.Context, req models.RegisterRequest) (*models.User, error)
 	Login(ctx context.Context, req models.LoginRequest) (string, error)
-	DummyLogin(role string) (string, error)
+	DummyLogin(ctx context.Context, role string) (string, error)
 	GenerateToken(userID uuid.UUID, role models.Role) (string, error)
 	ValidateToken(tokenString string) (*models.Claims, error)
 }
@@ -80,7 +80,7 @@ func (s *authService) Login(ctx context.Context, req models.LoginRequest) (strin
 	return s.GenerateToken(user.Id, user.Role)
 }
 
-func (s *authService) DummyLogin(role string) (string, error) {
+func (s *authService) DummyLogin(ctx context.Context, role string) (string, error) {
 	var userID uuid.UUID
 	var userRole models.Role
 
@@ -93,6 +93,23 @@ func (s *authService) DummyLogin(role string) (string, error) {
 		userRole = models.RoleUser
 	default:
 		return "", appErrors.NewInvalidRequest("role must be admin or user")
+	}
+	existing, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return "", appErrors.NewInternalError(err)
+	}
+	if existing == nil {
+		now := time.Now()
+		user := &models.User{
+			Id:           userID,
+			Email:        role + "@dummy.com",
+			HashPassword: "",
+			Role:         userRole,
+			CreatedAt:    &now,
+		}
+		if err := s.userRepo.Create(ctx, user); err != nil {
+			return "", appErrors.NewInternalError(err)
+		}
 	}
 
 	return s.GenerateToken(userID, userRole)

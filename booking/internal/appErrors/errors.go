@@ -13,6 +13,7 @@ var (
 	ErrSlotAlreadyExists     = errors.New("slot already exist")
 	ErrScheduleAlreadyExists = errors.New("schedule already exists")
 	ErrRoomNotFound          = errors.New("room not found")
+	ErrBookingAlredyExists   = errors.New("booking already exists")
 )
 
 type APIError struct {
@@ -64,5 +65,12 @@ func NewInternalError(err error) *APIError {
 		Code:    "INTERNAL_ERROR",
 		Message: "internal server error",
 		Err:     err,
+	}
+}
+
+func NewAlreadyExists(msg string) *APIError {
+	return &APIError{
+		Code:    "ALREADY_EXISTS",
+		Message: msg,
 	}
 }

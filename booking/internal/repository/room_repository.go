@@ -15,14 +15,14 @@ import (
 type RoomRepository interface {
 	Create(ctx context.Context, room *models.Room) error
 	GetAll(ctx context.Context) ([]models.Room, error)
-	GetById(ctx context.Context, roomID uuid.UUID) (*models.Room, error)
+	GetByID(ctx context.Context, roomID uuid.UUID) (*models.Room, error)
 }
 
 type roomRepository struct {
 	db *pgxpool.Pool
 }
 
-func NewrRomRepository(db *pgxpool.Pool) *roomRepository {
+func NewRoomRepository(db *pgxpool.Pool) *roomRepository {
 	return &roomRepository{
 		db: db,
 	}
@@ -54,9 +54,9 @@ func (r *roomRepository) GetAll(ctx context.Context) ([]models.Room, error) {
 	}
 	return rooms, nil
 }
-func (r *roomRepository) GetById(ctx context.Context, roomID uuid.UUID) (*models.Room, error) {
+func (r *roomRepository) GetByID(ctx context.Context, roomID uuid.UUID) (*models.Room, error) {
 	var room models.Room
-	query := `SELECT * FROM room WHERE room_id = $1`
+	query := `SELECT * FROM rooms WHERE id = $1`
 	err := r.db.QueryRow(ctx, query, roomID).Scan(&room.Id, &room.Name, &room.Description, &room.Capacity, &room.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

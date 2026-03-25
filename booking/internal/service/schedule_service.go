@@ -34,7 +34,7 @@ func (s *scheduleService) CreateSchedule(
 	ctx context.Context,
 	roomID uuid.UUID,
 	request models.ScheduleRequest) (*models.Schedule, error) {
-	room, err := s.roomRepo.GetById(ctx, roomID)
+	room, err := s.roomRepo.GetByID(ctx, roomID)
 	if err != nil {
 		return nil, nil
 	}
@@ -48,12 +48,22 @@ func (s *scheduleService) CreateSchedule(
 	if existing != false {
 		return nil, appErrors.ErrScheduleAlreadyExists
 	}
+	startTime, err := time.Parse("15:04", request.StartTime)
+	if err != nil {
+		return nil, appErrors.NewInvalidRequest("invalid startTime format, expected HH:MM")
+	}
+
+	endTime, err := time.Parse("15:04", request.EndTime)
+	if err != nil {
+		return nil, appErrors.NewInvalidRequest("invalid endTime format, expected HH:MM")
+	}
+
 	schedule := &models.Schedule{
 		Id:         uuid.New(),
 		RoomId:     roomID,
 		DaysOfWeek: request.DaysOfWeek,
-		StartTime:  request.StartTime,
-		EndTime:    request.EndTime,
+		StartTime:  startTime,
+		EndTime:    endTime,
 	}
 	if err := s.scheduleRepo.Create(ctx, schedule); err != nil {
 		return nil, err

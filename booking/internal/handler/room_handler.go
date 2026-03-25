@@ -29,6 +29,7 @@ func (h *RoomHandler) Create(c *gin.Context) {
 				},
 			},
 		)
+		return
 	}
 	room, err := h.roomService.Create(c.Request.Context(), req)
 	if err != nil {

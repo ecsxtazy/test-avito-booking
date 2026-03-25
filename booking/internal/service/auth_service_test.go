@@ -249,33 +249,75 @@ func TestAuthService_Login(t *testing.T) {
 }
 
 func TestAuthService_DummyLogin(t *testing.T) {
-	service := NewAuthService(nil, "test-secret")
-
 	tests := []struct {
 		name        string
 		role        string
+		mockSetup   func(*MockUserRepository)
 		expectedErr error
 	}{
 		{
-			name:        "admin dummy login",
-			role:        "admin",
+			name: "admin dummy login - user not exists",
+			role: "admin",
+			mockSetup: func(m *MockUserRepository) {
+				m.On("GetByID", mock.Anything, uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001"))).Return(nil, nil)
+				m.On("Create", mock.Anything, mock.AnythingOfType("*models.User")).Return(nil)
+			},
 			expectedErr: nil,
 		},
 		{
-			name:        "user dummy login",
-			role:        "user",
+			name: "user dummy login - user not exists",
+			role: "user",
+			mockSetup: func(m *MockUserRepository) {
+				m.On("GetByID", mock.Anything, uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000002"))).Return(nil, nil)
+				m.On("Create", mock.Anything, mock.AnythingOfType("*models.User")).Return(nil)
+			},
+			expectedErr: nil,
+		},
+		{
+			name: "admin already exists - should not create",
+			role: "admin",
+			mockSetup: func(m *MockUserRepository) {
+				existingUser := &models.User{
+					Id:   uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001")),
+					Role: models.RoleAdmin,
+				}
+				m.On("GetByID", mock.Anything, uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001"))).Return(existingUser, nil)
+			},
 			expectedErr: nil,
 		},
 		{
 			name:        "invalid role",
 			role:        "invalid",
+			mockSetup:   func(m *MockUserRepository) {},
 			expectedErr: appErrors.NewInvalidRequest("role must be admin or user"),
+		},
+		{
+			name: "database error on get by id",
+			role: "admin",
+			mockSetup: func(m *MockUserRepository) {
+				m.On("GetByID", mock.Anything, uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001"))).Return(nil, errors.New("db error"))
+			},
+			expectedErr: appErrors.NewInternalError(errors.New("db error")),
+		},
+		{
+			name: "create user fails",
+			role: "admin",
+			mockSetup: func(m *MockUserRepository) {
+				m.On("GetByID", mock.Anything, uuid.Must(uuid.Parse("00000000-0000-0000-0000-000000000001"))).Return(nil, nil)
+				m.On("Create", mock.Anything, mock.AnythingOfType("*models.User")).Return(errors.New("db error"))
+			},
+			expectedErr: appErrors.NewInternalError(errors.New("db error")),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			token, err := service.DummyLogin(tt.role)
+			mockRepo := new(MockUserRepository)
+			tt.mockSetup(mockRepo)
+
+			service := NewAuthService(mockRepo, "test-secret")
+
+			token, err := service.DummyLogin(context.Background(), tt.role)
 
 			if tt.expectedErr != nil {
 				assert.Error(t, err)
@@ -285,6 +327,8 @@ func TestAuthService_DummyLogin(t *testing.T) {
 				assert.NoError(t, err)
 				assert.NotEmpty(t, token)
 			}
+
+			mockRepo.AssertExpectations(t)
 		})
 	}
 }

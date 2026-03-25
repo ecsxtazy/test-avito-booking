@@ -51,7 +51,7 @@ func (h *AuthHandler) DummyLogin(c *gin.Context) {
 		return
 	}
 
-	token, err := h.authService.DummyLogin(req.Role)
+	token, err := h.authService.DummyLogin(c.Request.Context(), req.Role)
 	if err != nil {
 		handleError(c, err)
 		return
