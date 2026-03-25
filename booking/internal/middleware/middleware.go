@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -55,7 +56,7 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 		}
 
 		c.Set("user_id", claims.UserID)
-		c.Set("role", claims.Role)
+		c.Set("role", string(claims.Role))
 		c.Next()
 	}
 }
@@ -74,6 +75,7 @@ func RequireAdmin() gin.HandlerFunc {
 		}
 
 		if role != "admin" {
+			log.Println(role)
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 				"error": gin.H{
 					"code":    "FORBIDDEN",

@@ -53,12 +53,11 @@ type Slot struct {
 }
 
 type Booking struct {
-	Id             uuid.UUID  `json:"id"`
-	SlotId         uuid.UUID  `json:"slotId"`
-	UserId         uuid.UUID  `json:"userId"`
-	Status         Status     `json:"status"`
-	ConferenceLink *string    `json:"conferenceLink"`
-	CreatedAt      *time.Time `json:"createdAt"`
+	Id        uuid.UUID  `json:"id"`
+	SlotId    uuid.UUID  `json:"slotId"`
+	UserId    uuid.UUID  `json:"userId"`
+	Status    Status     `json:"status"`
+	CreatedAt *time.Time `json:"createdAt"`
 }
 
 type RegisterRequest struct {
@@ -68,8 +67,8 @@ type RegisterRequest struct {
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,password"`
+	Email    string
+	Password string
 }
 
 type DummyLoginRequest struct {
@@ -83,7 +82,23 @@ type Claims struct {
 }
 
 type RoomRequest struct {
-	Name        string  `json:"name"`
+	Name        string  `json:"name" binding:"required"`
 	Description *string `json:"description"`
 	Capacity    *int    `json:"capacity"`
+}
+
+type ScheduleRequest struct {
+	Id         uuid.UUID `json:"id"`
+	RoomId     uuid.UUID `json:"roomId"`
+	DaysOfWeek []int     `json:"daysOfWeek"`
+	StartTime  string    `json:"startTime"`
+	EndTime    string    `json:"endTime"`
+}
+
+type CreateBookingRequest struct {
+	Id        uuid.UUID  `json:"id"`
+	SlotId    uuid.UUID  `json:"slotId"`
+	UserId    uuid.UUID  `json:"userId"`
+	Status    Status     `json:"status"`
+	CreatedAt *time.Time `json:"createdAt"`
 }

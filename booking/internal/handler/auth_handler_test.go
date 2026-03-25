@@ -1,15 +1,14 @@
 package handler
 
 import (
+	"booking/internal/appErrors"
+	"booking/internal/models"
 	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	appErrors "booking/internal/errorsMsg"
-	"booking/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -34,7 +33,7 @@ func (m *MockAuthService) Login(ctx context.Context, req models.LoginRequest) (s
 	return args.String(0), args.Error(1)
 }
 
-func (m *MockAuthService) DummyLogin(role string) (string, error) {
+func (m *MockAuthService) DummyLogin(ctx context.Context, role string) (string, error) {
 	args := m.Called(role)
 	return args.String(0), args.Error(1)
 }
