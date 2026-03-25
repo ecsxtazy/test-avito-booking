@@ -3,6 +3,7 @@ package handler
 import (
 	"booking/internal/appErrors"
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,7 @@ func handleError(c *gin.Context, err error) {
 		case "ALREADY_EXISTS":
 			c.JSON(http.StatusConflict, gin.H{"error": gin.H{"code": apiErr.Code, "message": apiErr.Message}})
 		default:
+			log.Println(apiErr.Err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "internal server error"}})
 		}
 		return
